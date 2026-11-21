@@ -365,30 +365,31 @@ ifneq ($(filter $(FULL_KERNEL_BUILD),true)$(TARGET_KERNEL_PLATFORM_TARGET),)
 # $(6): suffix for output dir, needed for GKI modules usecase, empty otherwise
 # $(7): partition image intermediates file list
 # $(8): external dependency module intermediates dir
-# Depmod requires a well-formed kernel version so 0.0 is used as a placeholder.
+# $(9): subdirectory under output dir
+
 define build-image-kernel-modules-lineage
-    mkdir -p $(2)/lib/modules$(6)
-    cp $(1) $(2)/lib/modules$(6)
-    rm -rf $(4)
-    mkdir -p $(4)/lib/modules/0.0/$(3)lib/modules$(6)
-    cp $(1) $(4)/lib/modules/0.0/$(3)lib/modules$(6)
-    if [ -n "$(8)" ]; then cp -r $(8) $(4)/lib/modules/0.0/; fi
-    $(DEPMOD) -ae -F $(KERNEL_OUT)/System.map -b $(4) 0.0 2>$(4)/depmod_stderr
-    cat $(4)/depmod_stderr >&2
+    mkdir -p $(2)/$(if $(9),$(9)/,)lib/modules$(6); \
+    cp $(1) $(2)/$(if $(9),$(9)/,)lib/modules$(6); \
+    rm -rf $(4); \
+    mkdir -p $(4)/lib/modules/0.0/$(3)$(if $(9),$(9)/,)lib/modules$(6); \
+    cp $(1) $(4)/lib/modules/0.0/$(3)$(if $(9),$(9)/,)lib/modules$(6); \
+    if [ -n "$(8)" ]; then cp -r $(8) $(4)/lib/modules/0.0/; fi; \
+    $(DEPMOD) -ae -F $(KERNEL_OUT)/System.map -b $(4) 0.0 2>$(4)/depmod_stderr; \
+    cat $(4)/depmod_stderr >&2; \
     if { grep -q "needs unknown symbol" $(4)/depmod_stderr; }; then \
-      echo "ERROR: kernel module(s) need unknown symbol(s)" >&2; \
-      rm -f $(4)/depmod_stderr; \
-      exit 1; \
-    fi
-    rm -f $(4)/depmod_stderr
-    sed -e 's/\(.*modules.*\):/\/\1:/g' -e 's/ \([^ ]*modules[^ ]*\)/ \/\1/g' $(4)/lib/modules/0.0/modules.dep > $(2)/lib/modules$(6)/modules.dep
-    cp $(4)/lib/modules/0.0/modules.softdep $(2)/lib/modules$(6)
-    cp $(4)/lib/modules/0.0/modules.alias $(2)/lib/modules$(6)
-    truncate -s 0 $(2)/lib/modules$(6)/modules.load
+        echo "ERROR: kernel module(s) need unknown symbol(s)" >&2; \
+        rm -f $(4)/depmod_stderr; \
+        exit 1; \
+    fi; \
+    rm -f $(4)/depmod_stderr; \
+    sed -e 's/\(.*modules.*\):/\/\1:/g' -e 's/ \([^ ]*modules[^ ]*\)/ \/\1/g' $(4)/lib/modules/0.0/modules.dep > $(2)/$(if $(9),$(9)/,)lib/modules$(6)/modules.dep; \
+    cp $(4)/lib/modules/0.0/modules.softdep $(2)/$(if $(9),$(9)/,)lib/modules$(6); \
+    cp $(4)/lib/modules/0.0/modules.alias $(2)/$(if $(9),$(9)/,)lib/modules$(6); \
+    truncate -s 0 $(2)/$(if $(9),$(9)/,)lib/modules$(6)/modules.load; \
     for MODULE in $(5); do \
         NAME=$$(basename $$MODULE .ko); \
-        if [ -n "$$(find $(2)/lib/modules$(6) -type f -name $$NAME'.ko')" ]; then \
-            echo "$$NAME" >> $(2)/lib/modules$(6)/modules.load; \
+        if [ -n "$$(find $(2)/$(if $(9),$(9)/,)lib/modules$(6) -type f -name $$NAME'.ko')" ]; then \
+            echo "$$NAME" >> $(2)/$(if $(9),$(9)/,)lib/modules$(6)/modules.load; \
         else \
             echo "ERROR: $$NAME.ko was not found in the kernel modules intermediates dir" 1>&2; \
             if [ "$(BOARD_KERNEL_MODULES_LOAD_ALLOW_MISSING)" != "true" ]; then \
@@ -401,16 +402,16 @@ define build-image-kernel-modules-lineage
         exit 1; \
     fi; \
     if [ -n "$(7)" ]; then \
-        echo lib/modules$(6)/modules.alias >> "$(7)"; \
-        echo lib/modules$(6)/modules.dep >> "$(7)"; \
-        if [ ! -z "$(5)" ]; then echo lib/modules$(6)/modules.load >> "$(7)"; fi; \
-        echo lib/modules$(6)/modules.softdep >> "$(7)"; \
+        echo $(if $(9),$(9)/,)lib/modules$(6)/modules.alias >> "$(7)"; \
+        echo $(if $(9),$(9)/,)lib/modules$(6)/modules.dep >> "$(7)"; \
+        if [ ! -z "$(5)" ]; then echo $(if $(9),$(9)/,)lib/modules$(6)/modules.load >> "$(7)"; fi; \
+        echo $(if $(9),$(9)/,)lib/modules$(6)/modules.softdep >> "$(7)"; \
         for MODULE in $(1); do \
             BASENAME=$$(basename $$MODULE); \
-            echo lib/modules$(6)/"$$BASENAME" >> "$(7)"; \
+            echo $(if $(9),$(9)/,)lib/modules$(6)/"$$BASENAME" >> "$(7)"; \
         done; \
         sort -u "$(7)" -o "$(7)"; \
-    fi;
+    fi
 endef
 
 endif # FULL_KERNEL_BUILD or TARGET_KERNEL_PLATFORM_TARGET
@@ -593,7 +594,7 @@ $(TARGET_PREBUILT_INT_KERNEL): $(KERNEL_CONFIG) $(DEPMOD) $(DTC) $(KERNEL_MODULE
 				done); \
 				[ $$? -ne 0 ] && exit 1; \
 				if [ -n "$$recovery_modules" ]; then \
-					($(call build-image-kernel-modules-lineage,$$recovery_modules,$(KERNEL_RECOVERY_MODULES_OUT),,$(KERNEL_RECOVERY_DEPMOD_STAGING_DIR),$(BOARD_RECOVERY_KERNEL_MODULES_LOAD),,,)) || exit "$$?"; \
+					($(call build-image-kernel-modules-lineage,$$recovery_modules,$(KERNEL_RECOVERY_MODULES_OUT),,$(KERNEL_RECOVERY_DEPMOD_STAGING_DIR),$(BOARD_RECOVERY_KERNEL_MODULES_LOAD),,,,vendor)) || exit "$$?"; \
 				fi; \
 			) \
 		fi
@@ -769,7 +770,7 @@ $(TARGET_PREBUILT_INT_KERNEL): $(DEPMOD) $(KERNEL_MODULES_PARTITION_FILE_LIST) $
 		$(call build-image-kernel-modules-lineage,$(addprefix $(KERNEL_OUT)/,$(BOOT_KERNEL_MODULES)),$(KERNEL_VENDOR_RAMDISK_MODULES_OUT),,$(KERNEL_VENDOR_RAMDISK_DEPMOD_STAGING_DIR),$(KERNEL_VENDOR_RAMDISK_KERNEL_MODULES_LOAD),,,)\
 	)
 	$(if $(RECOVERY_KERNEL_MODULES),\
-		$(call build-image-kernel-modules-lineage,$(addprefix $(KERNEL_OUT)/,$(RECOVERY_KERNEL_MODULES)),$(KERNEL_RECOVERY_MODULES_OUT),,$(KERNEL_RECOVERY_DEPMOD_STAGING_DIR),$(BOARD_RECOVERY_KERNEL_MODULES_LOAD),,,)\
+		$(call build-image-kernel-modules-lineage,$(addprefix $(KERNEL_OUT)/,$(RECOVERY_KERNEL_MODULES)),$(KERNEL_RECOVERY_MODULES_OUT),,$(KERNEL_RECOVERY_DEPMOD_STAGING_DIR),$(BOARD_RECOVERY_KERNEL_MODULES_LOAD),,,,vendor)\
 	)
 	$(if $(filter $(TARGET_KERNEL_MIXED_MODE),true),\
 		system_dlkm_modules=$$(awk -F'/' '{ print "$(KERNEL_OUT)/"$$NF }' $(KERNEL_OUT)/system_dlkm.modules.load); \
