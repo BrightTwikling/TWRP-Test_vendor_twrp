@@ -11,3 +11,4 @@ PRODUCT_PROPERTY_OVERRIDES += \
 PRODUCT_EXTRA_RECOVERY_KEYS := \
     vendor/twrp/build/target/product/security/lineage
 
+PRODUCT_SOURCE_ROOT_DIRS += -prebuilts/misc/protobuf_vendorcompat
