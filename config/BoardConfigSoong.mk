@@ -280,6 +280,8 @@ $(call soong_config_set_bool, twrpGlobalVars, include_se_omapi, $(call twrp_scal
 
 $(call soong_config_set_bool, twrpGlobalVars, use_dynamic_partition, $(call twrp_scalar,$(if $(filter true,$(call twrp_scalar,$(PRODUCT_USE_DYNAMIC_PARTITIONS))),true,false)))
 $(call soong_config_set_bool, twrpGlobalVars, move_recovery_res_to_vendor_boot, $(call twrp_scalar,$(if $(filter true,$(call twrp_scalar,$(BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT))),true,false)))
+$(call soong_config_set_bool, twrpGlobalVars, uses_vendor_libs, $(call twrp_scalar,$(if $(filter true,$(call twrp_scalar,$(TW_USES_VENDOR_LIBS))),true,false)))
+
 $(call soong_config_set_bool, twrpGlobalVars, use_serialno_prop_for_device_id, $(call twrp_scalar,$(TW_USE_SERIALNO_PROPERTY_FOR_DEVICE_ID)))
 $(call soong_config_set_bool, twrpGlobalVars, exclude_apex, $(call twrp_scalar,$(TW_EXCLUDE_APEX)))
 $(call soong_config_set_bool, twrpGlobalVars, include_resetprop, $(call twrp_scalar,$(TW_INCLUDE_RESETPROP)))
@@ -289,7 +291,6 @@ $(call soong_config_set_bool, twrpGlobalVars, include_crypto_fbe, $(call twrp_sc
 $(call soong_config_set_bool, twrpGlobalVars, ab_ota_updater, $(call twrp_scalar,$(AB_OTA_UPDATER)))
 $(call soong_config_set_bool, twrpGlobalVars, include_lpdump, $(call twrp_scalar,$(TW_INCLUDE_LPDUMP)))
 $(call soong_config_set_bool, twrpGlobalVars, include_lptools, $(call twrp_scalar,$(TW_INCLUDE_LPTOOLS)))
-$(call soong_config_set_bool, twrpGlobalVars, uses_vendor_libs, $(call twrp_scalar,$(TW_USES_VENDOR_LIBS)))
 $(call soong_config_set_bool, twrpGlobalVars, no_flash_current_twrp, $(call twrp_scalar,$(TW_NO_FLASH_CURRENT_TWRP)))
 $(call soong_config_set_bool, twrpGlobalVars, prepare_data_media_early, $(call twrp_scalar,$(TW_PREPARE_DATA_MEDIA_EARLY)))
 $(call soong_config_set_bool, twrpGlobalVars, enable_fs_compression, $(call twrp_scalar,$(TW_ENABLE_FS_COMPRESSION)))
